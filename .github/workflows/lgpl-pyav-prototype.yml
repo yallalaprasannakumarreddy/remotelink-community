@@ -32,6 +32,10 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euo pipefail
+          python_dir="$(cygpath -u "$pythonLocation")"
+          export PATH="$python_dir/Scripts:$python_dir:$PATH"
+          python --version
+          python -c "import sys; assert sys.version_info[:3] == (3, 12, 10), sys.version"
           work="$RUNNER_TEMP/lgpl-pyav-prototype"
           mkdir -p "$work"
           git -c core.autocrlf=false clone --no-checkout https://github.com/PyAV-Org/pyav-ffmpeg.git "$work/pyav-ffmpeg"
