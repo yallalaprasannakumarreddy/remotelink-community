@@ -1,0 +1,98 @@
+diff --git a/scripts/build-ffmpeg.py b/scripts/build-ffmpeg.py
+index 239a7c5..6658145 100644
+--- a/scripts/build-ffmpeg.py
++++ b/scripts/build-ffmpeg.py
+@@ -99,2 +99,2 @@ def main():
+-    use_cuda = plat in {"Linux", "Windows"} and not is_arm and not is_riscv
+-    use_amf = plat in {"Linux", "Windows"} and not is_arm and not is_riscv
++    use_cuda = False
++    use_amf = False
+@@ -104 +104 @@ def main():
+-    use_libvpl = plat in {"Linux", "Windows"} and not is_arm
++    use_libvpl = False
+@@ -157,20 +157,6 @@ def main():
+-        "--disable-libxml2",
+-        "--disable-lzma",  # or re-add xz package
+-        "--disable-libtheora",
+-        "--disable-libfreetype",
+-        "--disable-libfontconfig",
+-        "--disable-libbluray",
+-        "--disable-libopenjpeg",
+-        (
+-            "--enable-mediafoundation"
+-            if plat == "Windows"
+-            else "--disable-mediafoundation"
+-        ),
+-        "--enable-version3",
+-        "--enable-alsa" if use_alsa else "--disable-alsa",
+-        "--enable-gnutls" if use_gnutls else "--disable-gnutls",
+-        "--enable-libdav1d",
+-        "--enable-libmp3lame",
+-        "--enable-libopus",
+-        "--enable-libsvtav1",
+-        "--enable-libvmaf",
++        "--disable-autodetect",
++        "--disable-gpl",
++        "--disable-nonfree",
++        "--disable-static",
++        "--enable-shared",
++        "--enable-mediafoundation",
+@@ -178,2 +163,0 @@ def main():
+-        "--enable-libwebp",
+-        "--enable-libxcb" if plat == "Linux" else "--disable-libxcb",
+@@ -183,13 +167 @@ def main():
+-    # x264 is skipped on 32-bit ARM (armv7)
+-    ffmpeg_package.build_arguments.append("--enable-libx265")
+-    if not is_arm32:
+-        ffmpeg_package.build_arguments.append("--enable-libx264")
+-
+-    if use_cuda:
+-        ffmpeg_package.build_arguments.extend(["--enable-nvenc", "--enable-nvdec"])
+-
+-    if use_amf:
+-        ffmpeg_package.build_arguments.append("--enable-amf")
+-
+-    if use_libvpl:
+-        ffmpeg_package.build_arguments.append("--enable-libvpl")
++    # This prototype intentionally builds only LGPL FFmpeg plus libvpx.
+@@ -239,14 +211 @@ def main():
+-    if use_cuda:
+-        packages += [nvheaders_package]
+-    if use_amf:
+-        packages += [amfheaders_package]
+-    if use_libvpl:
+-        packages += [libvpl_package]
+-
+-    if use_gnutls:
+-        packages += gnutls_group
+-    if is_arm32:
+-        # x264 is not built on 32-bit ARM (armv7)
+-        packages += [p for p in codec_group if p.name != "x264"]
+-    else:
+-        packages += codec_group
++    packages += [p for p in codec_group if p.name == "vpx"]
+diff --git a/scripts/cache.py b/scripts/cache.py
+index 39a7223..14d5547 100644
+--- a/scripts/cache.py
++++ b/scripts/cache.py
+@@ -1 +1 @@
+-from pkg import all_packages
++from pkg import codec_group, ffmpeg_package
+@@ -3,0 +4,2 @@ def main():
++    packages = [ffmpeg_package]
++    packages.extend(package for package in codec_group if package.name == "vpx")
+@@ -5 +7 @@ def main():
+-        for package in sorted(all_packages):
++        for package in sorted(packages):
+diff --git a/scripts/grab.py b/scripts/grab.py
+index 2ef9adc..23d083e 100644
+--- a/scripts/grab.py
++++ b/scripts/grab.py
+@@ -6 +6 @@ import hashlib
+-from pkg import all_packages
++from pkg import Package, codec_group, ffmpeg_package
+@@ -58 +58,3 @@ def main():
+-    download_tars(all_packages)
++    packages = [ffmpeg_package]
++    packages.extend(package for package in codec_group if package.name == "vpx")
++    download_tars(packages)
