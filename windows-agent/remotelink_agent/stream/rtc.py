@@ -39,6 +39,16 @@ def _tune_codec_limits() -> None:
         mod.MIN_BITRATE, mod.DEFAULT_BITRATE, mod.MAX_BITRATE = 150_000, 1_500_000, 8_000_000
 
 
+def _has_encoder(name: str) -> bool:
+    """Return whether this FFmpeg build registers the requested encoder."""
+    try:
+        av.Codec(name, "w")
+    except Exception:
+        # PyAV versions expose codec lookup failures through different exception classes.
+        return False
+    return True
+
+
 class ScreenTrack(VideoStreamTrack):  # type: ignore[misc,valid-type]
     kind = "video"
 
@@ -102,12 +112,21 @@ class RtcVideoStream:
             return ["video/H264"]
         if self.codec == "vp8":
             return ["video/VP8"]
-        # H.264 is advertised as level 3.1 by aiortc (<= 1280x720); wider streams use VP8 which has no such limit
+        # aiortc's H.264 encoder requires libx264. Prefer VP8 when this FFmpeg
+        # build omits it (for example, an LGPL-only build).
+        if not _has_encoder("libx264"):
+            return ["video/VP8"]
+        # H.264 is advertised as level 3.1 by aiortc (<= 1280x720); wider streams use VP8 which has no such limit.
         return ["video/H264", "video/VP8"] if self.ctl.max_width <= 1280 else ["video/VP8", "video/H264"]
 
     async def create_offer(self) -> str:
         if not HAVE_RTC:
             raise RuntimeError("aiortc is not installed")
+        if self.codec == "h264" and not _has_encoder("libx264"):
+            raise RuntimeError(
+                "H.264 screen streaming is unavailable because this FFmpeg build has no libx264 encoder; "
+                "switch the stream codec to VP8."
+            )
         _tune_codec_limits()
         cfg = RTCConfiguration(iceServers=[RTCIceServer(urls=u) for u in self.ice_servers])
         self.pc = pc = RTCPeerConnection(configuration=cfg)
