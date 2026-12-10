@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import struct
 import sys
 from typing import Any
 
@@ -381,6 +382,27 @@ def fallback_cursor_image() -> dict:
     return {"png": base64.b64encode(output.getvalue()).decode("ascii"), "hx": 1, "hy": 1, "w": size, "h": size}
 
 
+def cursor_rgba_from_backgrounds(black: bytes, white: bytes) -> bytes:
+    """Recover cursor color and alpha from RGB captures over black and white backgrounds."""
+    rgba = bytearray(len(black) // 3 * 4)
+
+    def as_float32(value: float) -> float:
+        return struct.unpack("f", struct.pack("f", value))[0]
+
+    for pixel in range(len(black) // 3):
+        offset, target = pixel * 3, pixel * 4
+        differences = (white[offset] - black[offset], white[offset + 1] - black[offset + 1],
+                       white[offset + 2] - black[offset + 2])
+        mean_difference = as_float32(sum(differences) / 3.0)
+        alpha = max(0.0, min(255.0, as_float32(255.0 - mean_difference)))
+        denominator = max(alpha, 1.0)
+        rgba[target] = max(0, min(255, int(as_float32(as_float32(black[offset] * 255.0) / denominator))))
+        rgba[target + 1] = max(0, min(255, int(as_float32(as_float32(black[offset + 1] * 255.0) / denominator))))
+        rgba[target + 2] = max(0, min(255, int(as_float32(as_float32(black[offset + 2] * 255.0) / denominator))))
+        rgba[target + 3] = int(alpha)
+    return bytes(rgba)
+
+
 def cursor_image() -> dict | None:
     """Capture the current Windows pointer artwork and its actual click hotspot."""
     if not IS_WINDOWS:
@@ -389,7 +411,6 @@ def cursor_image() -> dict | None:
     import io
     import win32gui
     import win32ui
-    import numpy as np
     from PIL import Image
     flags, handle, _ = win32gui.GetCursorInfo()
     if not handle:
@@ -411,20 +432,16 @@ def cursor_image() -> dict | None:
             try:
                 mem.FillSolidRect((0, 0, width, height), background)
                 win32gui.DrawIconEx(mem.GetSafeHdc(), 0, 0, handle, width, height, 0, None, 3)
-                pixels = np.frombuffer(bmp.GetBitmapBits(True), dtype=np.uint8).reshape(height, width, 4)
-                images.append(pixels[:, :, [2, 1, 0]].copy())
+                images.append(Image.frombytes("RGB", (width, height), bmp.GetBitmapBits(True), "raw", "BGRX"))
             finally:
                 mem.SelectObject(old)
                 win32gui.DeleteObject(bmp.GetHandle())
                 mem.DeleteDC()
                 win32gui.ReleaseDC(0, dc.GetSafeHdc())
 
-        black, white = [a.astype(np.float32) for a in images]
-        alpha = np.clip(255 - (white - black).mean(axis=2), 0, 255)
-        rgb = np.clip(black * 255 / np.maximum(alpha[:, :, None], 1), 0, 255)
-        rgba = np.dstack((rgb, alpha)).astype(np.uint8)
+        rgba = cursor_rgba_from_backgrounds(images[0].tobytes(), images[1].tobytes())
         output = io.BytesIO()
-        Image.fromarray(rgba).save(output, format='PNG')
+        Image.frombytes("RGBA", (width, height), rgba).save(output, format='PNG')
         return {'png': base64.b64encode(output.getvalue()).decode('ascii'), 'hx': hx, 'hy': hy, 'w': width, 'h': height}
     finally:
         for bitmap in (mask, color):

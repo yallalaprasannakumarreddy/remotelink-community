@@ -44,7 +44,6 @@ The Windows agent declares dependencies in `windows-agent/requirements.txt`. The
 | aiohttp | Apache-2.0 OR MIT |
 | aiortc, av (PyAV), psutil | BSD-3-Clause for the Python projects. The locked PyAV wheel also bundles FFmpeg libraries; the upstream FFmpeg build project lists x264 and x265, and a PyAV upstream issue reports GPL-enabled wheel builds. Review the exact wheel configuration, source and notices, and distribution obligations before publishing a Windows binary. See https://github.com/PyAV-Org/pyav-ffmpeg and https://github.com/PyAV-Org/PyAV/issues/2270. |
 | mss | MIT |
-| NumPy | BSD-3-Clause; binary wheels may include separately licensed bundled libraries. See https://numpy.org/doc/stable/license.html |
 | Pillow | HPND (Historical Permission Notice and Disclaimer); inspect the selected release's license files |
 | cryptography | Apache-2.0 OR BSD-3-Clause |
 | bcrypt | Apache-2.0 |

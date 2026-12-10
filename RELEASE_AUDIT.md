@@ -23,7 +23,7 @@ Audit date: 2026-12-10
 - The Windows x64/Python 3.12 test run in the Windows 11 VM passed 46 tests; one C++ interoperability test was skipped because `g++` is unavailable in the guest.
 - The staged Windows ZIP contains the service and credential-provider executables plus the Python agent and extracted wheel license files.
 - GitHub Actions passed all jobs at commit `63f4c0d` on 2026-12-10. The native cross-build, Windows agent tests, and limited install smoke on a fresh hosted runner passed. The smoke verified a running auto-start service, installed agent self-test/service IPC, provider COM registration and DLL path, and uninstall cleanup. It does not test the provider UI/secure desktop, pairing, tunnel/network, upgrade, firewall/startup, or power behavior. The current VM was not used for installation because it is not a clean test environment.
-- The Windows package is not cleared for public download. Its installer fetches the pinned `av` 19.0.2 wheel, which bundles FFmpeg/x264/x265 DLLs; the staged ZIP lacks corresponding notices and matching source/configuration. NumPy's wheel bundles OpenBLAS and Microsoft runtime DLLs; the OpenBLAS notice and Microsoft redistribution terms remain unresolved. The extracted pywin32 per-file notices are present.
+- A Windows runtime refactor removes the direct NumPy dependency and replaces capture, image conversion, RTC frame construction, and cursor alpha processing with Pillow and PyAV APIs. The final Windows package still needs rebuild and CI verification. The pinned `av` 19.0.2 wheel remains under review because its FFmpeg configuration may include GPL codecs. The extracted pywin32 per-file notices are present.
 
 ## Publication status
 

@@ -21,7 +21,7 @@ def selftest() -> int:
         print(f"[{'ok' if good else 'FAIL'}] {name} {detail}")
 
     print(f"RemoteLink agent {__version__} self-test (Python {sys.version.split()[0]})")
-    for mod in ("aiohttp", "aiortc", "av", "mss", "numpy", "PIL", "psutil", "cryptography", "bcrypt", "jwt"):
+    for mod in ("aiohttp", "aiortc", "av", "mss", "PIL", "psutil", "cryptography", "bcrypt", "jwt"):
         try:
             m = importlib.import_module(mod)
             line(mod, True, getattr(m, "__version__", ""))
@@ -37,7 +37,7 @@ def selftest() -> int:
         from .stream.capture import MssSource
         src = MssSource()
         arr = src.grab(1)
-        line("screen capture", True, f"{arr.shape[1]}x{arr.shape[0]}")
+        line("screen capture", True, f"{arr.width}x{arr.height}")
         src.close()
     except Exception as e:
         line("screen capture", False, str(e))

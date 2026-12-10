@@ -1,7 +1,7 @@
 from remotelink_agent.stream import capture
 from remotelink_agent.stream.adaptive import LADDER, AdaptiveController, NetSample
 
-import numpy as np
+from PIL import Image
 
 
 def make(preset="auto"):
@@ -38,8 +38,8 @@ def test_bounds_and_user_caps():
 def test_viewport_and_sizes():
     assert capture.parse_viewport([0.9, 0.9, 0.5, 0.5]) == (0.5, 0.5, 0.5, 0.5)
     assert capture.parse_viewport("junk") == (0.0, 0.0, 1.0, 1.0)
-    arr = np.zeros((900, 1600, 4), dtype=np.uint8)
-    assert capture.crop_viewport(arr, (0.5, 0.5, 0.5, 0.5)).shape[:2] == (450, 800)
+    arr = Image.new("RGBA", (1600, 900), (0, 0, 0, 255))
+    assert capture.crop_viewport(arr, (0.5, 0.5, 0.5, 0.5)).size == (800, 450)
     assert capture.fit_size(1600, 900, 1280) == (1280, 720)
     assert capture.fit_size(800, 450, 1280) == (800, 450)  # never upscales
     jpeg, w, h = capture.encode_jpeg(arr, (0, 0, 1, 1), 640, 50)
