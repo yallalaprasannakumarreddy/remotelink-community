@@ -31,14 +31,31 @@ def sha256(path: pathlib.Path) -> str:
     return digest.hexdigest()
 
 
-def package_version(package: str) -> str:
+def package_version_for_runtime_dlls(
+    mingw_prefix: pathlib.Path, dll_names: tuple[str, ...]
+) -> tuple[str, str]:
+    owners = set()
+    for dll_name in dll_names:
+        dll_path = mingw_prefix / "bin" / dll_name
+        result = subprocess.run(
+            ["pacman", "-Qqo", str(dll_path)],
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+        owners.update(result.stdout.splitlines())
+    if len(owners) != 1:
+        raise RuntimeError(
+            f"Expected one MSYS2 package for {dll_names}, found: {sorted(owners)!r}"
+        )
+    package = owners.pop()
     result = subprocess.run(
         ["pacman", "-Q", package], check=True, text=True, capture_output=True
     )
     name, version = result.stdout.strip().split(maxsplit=1)
     if name != package:
         raise RuntimeError(f"pacman returned unexpected package: {result.stdout!r}")
-    return version
+    return package, version
 
 
 def main() -> None:
@@ -59,8 +76,8 @@ def main() -> None:
         "Source-only tarballs are from https://repo.msys2.org/mingw/sources/ and are named for the exact installed package versions.",
         "",
     ]
-    for package, (source_base, license_dir, dll_names) in RUNTIME_PACKAGES.items():
-        version = package_version(package)
+    for label, (source_base, license_dir, dll_names) in RUNTIME_PACKAGES.items():
+        package, version = package_version_for_runtime_dlls(mingw_prefix, dll_names)
         filename = f"{source_base}-{version}.src.tar.zst"
         url = f"https://repo.msys2.org/mingw/sources/{filename}"
         archive = source_dir / filename
@@ -68,7 +85,7 @@ def main() -> None:
         license_path = mingw_prefix / "share" / "licenses" / license_dir
         if not license_path.is_dir():
             raise FileNotFoundError(f"MSYS2 license directory missing: {license_path}")
-        copied_licenses = notice_dir / package
+        copied_licenses = notice_dir / label
         copied_licenses.mkdir(parents=True, exist_ok=True)
         files = sorted(path for path in license_path.rglob("*") if path.is_file())
         if not files:
@@ -77,7 +94,7 @@ def main() -> None:
             destination = copied_licenses / path.relative_to(license_path)
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(path.read_bytes())
-        manifest_lines.append(f"{package} {version}")
+        manifest_lines.append(f"{package} {version} (runtime group: {label})")
         for dll_name in dll_names:
             if not (vendor_bin / dll_name).is_file():
                 raise FileNotFoundError(f"Expected bundled runtime DLL missing: {vendor_bin / dll_name}")
