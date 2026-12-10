@@ -68,6 +68,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
     var confirmForget by remember { mutableStateOf(false) }
     var showAppInfoHint by remember { mutableStateOf(false) }
     var showWebRtcLicenses by remember { mutableStateOf(false) }
+    var showAndroidRuntimeLicenses by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         HudTopBar("Settings", onBack)
@@ -157,6 +158,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
                     ctx.toast("Log copied (contains no passwords or tokens)")
                 }, Modifier.fillMaxWidth())
                 Text("RemoteLink 1.1.6", style = MaterialTheme.typography.bodySmall, color = Hud.Dim)
+                HudButton("Android runtime licenses and notices", { showAndroidRuntimeLicenses = true }, Modifier.fillMaxWidth())
                 HudButton("WebRTC third-party notices", { showWebRtcLicenses = true }, Modifier.fillMaxWidth())
             }
         }
@@ -194,6 +196,26 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
                 )
             },
             confirmButton = { HudButton("Close", { showWebRtcLicenses = false }, primary = true) },
+        )
+    }
+    if (showAndroidRuntimeLicenses) {
+        val notices = remember {
+            runCatching { ctx.assets.open("licenses/ANDROID_RUNTIME_NOTICES.md").bufferedReader().use { it.readText() } }
+                .getOrElse { "Unable to load the bundled Android runtime notice file." }
+        }
+        AlertDialog(
+            onDismissRequest = { showAndroidRuntimeLicenses = false },
+            containerColor = Hud.Panel,
+            title = { Text("ANDROID RUNTIME LICENSES", style = MaterialTheme.typography.titleMedium, color = Hud.Cyan) },
+            text = {
+                Text(
+                    notices,
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Hud.Ink,
+                )
+            },
+            confirmButton = { HudButton("Close", { showAndroidRuntimeLicenses = false }, primary = true) },
         )
     }
 }
