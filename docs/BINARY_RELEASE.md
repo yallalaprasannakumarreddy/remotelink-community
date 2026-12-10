@@ -4,11 +4,11 @@ The public source repository is being prepared separately from downloadable inst
 
 ## Android
 
-- Android unit tests and `:app:assembleRelease` passed on 2026-12-10.
-- The staged APK is signed with the new community key, package ID `com.remotelink.app.community`, version `1.1.6`, and SHA-256 `A70AF85F96DA5D6D7A7F79D6404195EE52DABA87D8734C37DB4132558FBE365D`.
+- After migrating to WebRTC 150.7871.10, Android unit tests and `:app:assembleRelease` passed on 2026-12-10. The code compiles against the replacement `org.webrtc` API.
+- The signed APK is at `android-client/release-artifacts/RemoteLink-community-1.1.6-webrtc-150.7871.10.apk`, package ID `com.remotelink.app.community`, version `1.1.6`, SHA-256 `96ABB0303FB4261825EBFA04D41DEEF1360F8AE9765A9FACCC5E07F2B16B405C`.
 - The certificate fingerprint is recorded in the release audit. The private key and its password are stored outside this repository; never upload either one.
-- The signed community package was installed on a connected Android phone on 2026-12-10. Package version `1.1.6` and launch of the main screen were verified; it opened to the login screen. Login, pairing, and remote-control flows remain unverified, and no credentials were entered.
-- The Android dependency report is not a complete artifact notice. The Stream WebRTC 1.3.10 AAR and APK bundle native WebRTC libraries but contain no corresponding third-party notice text; their exact source revision is not identified by the AAR/POM. Pin that revision and include its applicable notices before distributing the APK.
+- On 2026-12-10, this exact APK was installed on the authorized phone with `adb install -r`; package version `1.1.6` was top-resumed in `MainActivity` and the login screen was visible. No credentials were entered. Login, pairing, and remote-control flows remain unverified.
+- The APK packages the tag-associated WebRTC notice file and the release/source/build pins; the upstream workflow does not confirm that the notice inventory was generated from the exact binary inputs. Treat the notices as associated documentation, not a binary-verified SBOM. See `THIRD_PARTY_NOTICES.md`.
 
 ## Windows
 

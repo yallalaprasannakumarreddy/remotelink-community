@@ -65,7 +65,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.okhttp)
     implementation(libs.coroutines.android)
-    implementation(libs.stream.webrtc)
+    implementation(libs.webrtc.sdk)
 
     testImplementation("junit:junit:4.13.2")
 }

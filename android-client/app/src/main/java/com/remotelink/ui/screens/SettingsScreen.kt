@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -66,6 +67,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
     var wakePort by remember(s.wakePort) { mutableStateOf(s.wakePort.toString()) }
     var confirmForget by remember { mutableStateOf(false) }
     var showAppInfoHint by remember { mutableStateOf(false) }
+    var showWebRtcLicenses by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         HudTopBar("Settings", onBack)
@@ -155,6 +157,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
                     ctx.toast("Log copied (contains no passwords or tokens)")
                 }, Modifier.fillMaxWidth())
                 Text("RemoteLink 1.1.6", style = MaterialTheme.typography.bodySmall, color = Hud.Dim)
+                HudButton("WebRTC third-party notices", { showWebRtcLicenses = true }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -173,6 +176,26 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
         confirmButton = { HudButton("Open app info", { showAppInfoHint = false; PermissionCenter.intent(ctx, "app_info")?.let { host.open(it) } }, primary = true) },
         dismissButton = { HudButton("Close", { showAppInfoHint = false }) },
     )
+    if (showWebRtcLicenses) {
+        val notices = remember {
+            runCatching { ctx.assets.open("licenses/WEBRTC-v150.7871.10.md").bufferedReader().use { it.readText() } }
+                .getOrElse { "Unable to load the bundled WebRTC notice file." }
+        }
+        AlertDialog(
+            onDismissRequest = { showWebRtcLicenses = false },
+            containerColor = Hud.Panel,
+            title = { Text("WEBRTC THIRD-PARTY NOTICES", style = MaterialTheme.typography.titleMedium, color = Hud.Cyan) },
+            text = {
+                Text(
+                    notices,
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Hud.Ink,
+                )
+            },
+            confirmButton = { HudButton("Close", { showWebRtcLicenses = false }, primary = true) },
+        )
+    }
 }
 
 @Composable

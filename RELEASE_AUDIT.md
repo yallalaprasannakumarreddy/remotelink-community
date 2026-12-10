@@ -11,12 +11,12 @@ Audit date: 2026-12-10
 
 ## Android
 
-- On 2026-12-10, `:app:testDebugUnitTest` and `:app:assembleRelease` completed successfully.
-- The staged release APK is signed with the new community key and verified with Android's signing tools. Its package ID is `com.remotelink.app.community`; it installs separately from the official app and the debug rebuild.
-- APK SHA-256: `A70AF85F96DA5D6D7A7F79D6404195EE52DABA87D8734C37DB4132558FBE365D`.
+- On 2026-12-10, after updating the WebRTC dependency, `:app:testDebugUnitTest` and `:app:assembleRelease` completed successfully. Kotlin compilation confirmed that the existing client code builds against the new `org.webrtc` API.
+- The newly assembled community release APK was signed with the community key and verified with Android's signing tools. Its package ID is `com.remotelink.app.community`; it installs separately from the official app and debug rebuild. The APK is in `android-client/release-artifacts/RemoteLink-community-1.1.6-webrtc-150.7871.10.apk`.
+- APK SHA-256: `96ABB0303FB4261825EBFA04D41DEEF1360F8AE9765A9FACCC5E07F2B16B405C`.
 - Signer certificate SHA-256: `a38ddef0f9063154b2fe5d6da2c7d2269c0a38672b56e75435976bf0757f887d`.
-- The signing key and its DPAPI-protected password are outside this repository. On 2026-12-10, the signed APK was installed on a connected Android phone; package version `1.1.6` and launch of `MainActivity` were verified. The app opened to its login screen. Login, pairing, and remote-control flows were not verified in this release build, and no credentials were entered.
-- The Stream WebRTC 1.3.10 AAR and staged APK contain bundled native WebRTC libraries but no corresponding third-party notice text. The AAR/POM does not identify the exact native WebRTC source revision, so its matching third-party license inventory is not yet verified. Pin that revision and include its applicable notices before offering this APK as a download.
+- The signing key and its DPAPI-protected password are outside this repository. On 2026-12-10, this exact APK was installed on the authorized phone with `adb install -r`; package version `1.1.6` was top-resumed in `MainActivity` and the login screen was visible. No credentials were entered. Login, pairing, and remote-control flows remain unverified for this WebRTC 150 build.
+- The APK contains `assets/licenses/WEBRTC-v150.7871.10.md` (788,358 bytes). The pinned release identifies native source/build revisions and the upstream AAR checksum; the bundled notice is tag-associated, but upstream does not state that it is generated from those exact binary inputs. This limitation is documented in `THIRD_PARTY_NOTICES.md`.
 
 ## Windows
 

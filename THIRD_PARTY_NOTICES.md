@@ -19,13 +19,17 @@ The Android build downloads these dependencies; their source or binary packages 
 | --- | --- |
 | Android Gradle Plugin, AndroidX / Jetpack Compose, Kotlin, and kotlinx.coroutines | Apache-2.0 |
 | OkHttp | Apache-2.0 |
-| Stream WebRTC Android 1.3.10 | Apache-2.0 for Stream's library; includes WebRTC components under BSD terms and patches under Apache-2.0. Preserve applicable upstream notices when redistributing a built APK. See https://github.com/GetStream/webrtc-android |
+| WebRTC Android SDK 150.7871.10 (`io.github.webrtc-sdk:android`) | WebRTC and bundled component notices are included in `android-client/app/src/main/assets/licenses/WEBRTC-v150.7871.10.md`; preserve them when redistributing the APK. See provenance notes below. |
 | JUnit 4.13.2 (tests only) | EPL-1.0 |
 | Gradle Wrapper JAR | Apache-2.0; build bootstrap only, not included in the application at runtime. See https://github.com/gradle/gradle |
 
 The 2026-12-09 release runtime graph resolved to 97 Maven components; see [`docs/ANDROID_RUNTIME_COMPONENTS.txt`](docs/ANDROID_RUNTIME_COMPONENTS.txt). POM metadata declared Apache-2.0 for 96 components. `com.google.guava:listenablefuture:1.0` has no license field in its cached POM; the upstream Guava project is Apache-2.0. See https://github.com/google/guava/blob/master/LICENSE.
 
-The Stream WebRTC AAR also contains native WebRTC code. Stream identifies its library as Apache-2.0 and WebRTC portions as BSD-licensed, with additional Apache/BSD patches. The AAR in the build cache did not contain license text files. Collect and review the full native-library notices for the exact Stream/WebRTC artifact before publishing an APK. See https://github.com/GetStream/webrtc-android.
+### WebRTC native library provenance and notices
+
+The Android client uses `io.github.webrtc-sdk:android:150.7871.10` (`org.webrtc` namespace). The signed upstream Android release identifies WebRTC source `webrtc-sdk/webrtc@45da21b2e4`, build source `webrtc-sdk/webrtc-build@deee331`, and wrapper `webrtc-sdk/libwebrtc-wrapper@5841494`; its release workflow downloads AARs from the corresponding `webrtc-build` release and verifies their SHA-256 files. The upstream unprefixed `libwebrtc.aar` checksum is `d6cdb0a6fcbd8aa3adc0e2dbbcd2c8d9934ed7ec9d60baf7e082ee7c5298e257`.
+
+This repository bundles the notice file from the matching `webrtc-sdk/android` tag `v150.7871.10` at `Licenses/WEBRTC.md`, copied without modification to the app assets. Upstream associates that notice file with the tag, but its release workflow does not state that the file is machine-generated from the exact native binary or build inputs. It is therefore included as the tag-associated third-party notice bundle, not represented as a binary-verified SBOM. Source: https://github.com/webrtc-sdk/android/releases/tag/v150.7871.10 and https://github.com/webrtc-sdk/android/blob/v150.7871.10/Licenses/WEBRTC.md.
 
 ## Windows Python dependencies
 
