@@ -16,14 +16,14 @@ Audit date: 2026-12-10
 - APK SHA-256: `A70AF85F96DA5D6D7A7F79D6404195EE52DABA87D8734C37DB4132558FBE365D`.
 - Signer certificate SHA-256: `a38ddef0f9063154b2fe5d6da2c7d2269c0a38672b56e75435976bf0757f887d`.
 - The signing key and its DPAPI-protected password are outside this repository. On 2026-12-10, the signed APK was installed on a connected Android phone; package version `1.1.6` and launch of `MainActivity` were verified. The app opened to its login screen. Login, pairing, and remote-control flows were not verified in this release build, and no credentials were entered.
-- Stream WebRTC's bundled native third-party notices still need artifact-level review before this APK is offered as a download.
+- The Stream WebRTC 1.3.10 AAR and staged APK contain bundled native WebRTC libraries but no corresponding third-party notice text. The AAR/POM does not identify the exact native WebRTC source revision, so its matching third-party license inventory is not yet verified. Pin that revision and include its applicable notices before offering this APK as a download.
 
 ## Windows
 
 - The Windows x64/Python 3.12 test run in the Windows 11 VM passed 46 tests; one C++ interoperability test was skipped because `g++` is unavailable in the guest.
 - The staged Windows ZIP contains the service and credential-provider executables plus the Python agent and extracted wheel license files.
 - The staged Windows payload matched the files prepared for VM testing by SHA-256. The full service and credential-provider installation, pairing, upgrade, and removal flow has not been verified. The current VM is not a clean test environment, so no installer changes were made there. The Windows package is not cleared for public download.
-- Final review of the exact Windows dependency wheel notices and bundled native libraries remains open. In particular, the locked PyAV wheel bundles FFmpeg; the upstream build project lists x264 and x265, and an upstream issue reports GPL-enabled wheel builds. Resolve the exact wheel's licensing and corresponding distribution obligations before publishing it.
+- Final review of the exact Windows dependency wheel notices and bundled native libraries remains open. The locked `av` 19.0.2 wheel is downloaded from PyPI by the installer; it bundles FFmpeg DLLs including x264 and x265, but no notices for those libraries. PyAV metadata labels its own project BSD-3-Clause, while an upstream issue reports GPL-enabled wheel builds. Verify the wheel's exact terms and corresponding source/notices before publishing the Windows package.
 
 ## Publication status
 
