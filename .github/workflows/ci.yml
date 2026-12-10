@@ -80,7 +80,7 @@ jobs:
   windows-installer-smoke:
     name: Windows installer smoke (no secure-desktop or phone-pairing test)
     runs-on: windows-2025
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: windows-native-build
     timeout-minutes: 30
     steps:
@@ -89,11 +89,39 @@ jobs:
         with:
           name: remotelink-native-win-x64
           path: windows-agent/native-bin
-      - uses: actions/setup-python@v5
-        id: setup-python
-        with:
-          python-version: '3.12'
-          architecture: x64
+      - name: Install protected Python for service smoke test
+        id: protected-python
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pythonVersion = '3.12.10'
+          $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
+          $expectedSha256 = '67B5635E80EA51072B87941312D00EC8927C4DB9BA18938F7AD2D27B328B95FB'
+          $pythonRoot = Join-Path $env:ProgramFiles 'Python312-RemoteLinkSmoke'
+          $pythonExe = Join-Path $pythonRoot 'python.exe'
+          $installer = Join-Path $env:RUNNER_TEMP "python-$pythonVersion-amd64.exe"
+
+          try {
+            if (Test-Path -LiteralPath $pythonRoot) { throw "Refusing to overwrite existing Python path: $pythonRoot" }
+            Invoke-WebRequest -Uri $pythonUrl -OutFile $installer
+            $actualSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+            if ($actualSha256 -ne $expectedSha256) { throw "Python installer SHA-256 mismatch: $actualSha256" }
+
+            $arguments = @('/quiet', 'InstallAllUsers=1', "TargetDir=`"$pythonRoot`"", 'Include_pip=1', 'Include_test=0', 'PrependPath=0', 'Include_launcher=0')
+            $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Python installer returned exit code $($process.ExitCode)." }
+            if (-not (Test-Path -LiteralPath $pythonExe)) { throw 'All-users Python installation did not create python.exe.' }
+
+            . (Join-Path $env:GITHUB_WORKSPACE 'windows-agent\install-helpers.ps1')
+            if (-not (Test-AdminOnlyWritable -Path $pythonRoot)) { throw "Python install path is not protected from standard-user modification: $pythonRoot" }
+            & $pythonExe -c "import platform,struct,sys; assert sys.version_info[:3] == (3,12,10) and struct.calcsize('P') == 8 and platform.machine().lower() in ('amd64','x86_64'), 'expected Python 3.12.10 x64'"
+            if ($LASTEXITCODE -ne 0) { throw 'Protected Python version or architecture check failed.' }
+
+            "python-path=$pythonExe" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "Installed hash-verified Python $pythonVersion for all users at $pythonRoot with admin-only write access."
+          } finally {
+            Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+          }
       - name: Preflight isolated runner
         shell: pwsh
         run: |
@@ -135,7 +163,7 @@ jobs:
           $repoRoot = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
           $installScript = Join-Path $repoRoot 'windows-agent\install.ps1'
           $uninstallScript = Join-Path $repoRoot 'windows-agent\uninstall.ps1'
-          $python = '${{ steps.setup-python.outputs.python-path }}'
+          $python = '${{ steps.protected-python.outputs.python-path }}'
           $installRoot = Join-Path $env:ProgramFiles 'RemoteLink'
           $dataRoot = Join-Path $env:ProgramData 'RemoteLink'
           $installedPython = Join-Path $installRoot 'venv\Scripts\python.exe'
