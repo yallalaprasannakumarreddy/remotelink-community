@@ -41,7 +41,7 @@ def package_version_for_runtime_dlls(
 ) -> tuple[str, str]:
     owners = set()
     for dll_name in dll_names:
-        dll_path = mingw_prefix / "bin" / dll_name
+        dll_path = pathlib.PurePosixPath("/", mingw_prefix.name, "bin", dll_name)
         result = subprocess.run(
             ["pacman", "-Qqo", str(dll_path)],
             check=True,
