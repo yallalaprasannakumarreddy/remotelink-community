@@ -27,5 +27,7 @@ Audit date: 2026-12-10
 
 ## Publication status
 
-- The source copy has no Git history or remote yet. CI runs are pending the first GitHub push.
-- Publish the cleaned source repository without binary release assets. Keep the Android APK and Windows ZIP staged separately until the binary release gate in [docs/BINARY_RELEASE.md](docs/BINARY_RELEASE.md) is complete.
+- The cleaned source copy is public at [yallalaprasannakumarreddy/remotelink-community](https://github.com/yallalaprasannakumarreddy/remotelink-community). It is a reconstructed community project, not an official vendor release.
+- GitHub Actions passed on 2026-12-10 for commit `f5b7e98`: Android unit tests and debug APK build, plus Windows agent tests.
+- No APK or Windows ZIP is attached to a GitHub release. Keep the staged binaries separate until the gates in [docs/BINARY_RELEASE.md](docs/BINARY_RELEASE.md) are complete.
+- The repository scan found no matches for the specific credentials and local profile details supplied for this task. This targeted check is not a mathematical guarantee that every possible secret is absent.
