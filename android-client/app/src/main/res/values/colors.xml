@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hud_bg">#FF050C15</color>
+    <color name="hud_cyan">#FF3FE0FF</color>
+</resources>

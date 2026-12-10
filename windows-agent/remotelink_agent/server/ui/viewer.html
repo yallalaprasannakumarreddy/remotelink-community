@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RemoteLink · Phone</title><link rel="stylesheet" href="/static/viewer.css">
+</head><body>
+<header>
+  <div class="brand">REMOTE<b>LINK</b><span class="sub">PHONE CONSOLE</span></div>
+  <div id="pill" class="pill off">PHONE OFFLINE</div>
+  <div id="meta" class="meta"></div>
+</header>
+<main>
+  <section class="stage">
+    <div class="bar">
+      <button id="btnView" class="primary">Start view</button>
+      <select id="selFps" title="Max frame rate"><option value="4">4 fps</option><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="20">20 fps</option></select>
+      <select id="selQ" title="Quality"><option value="40">Low</option><option value="60" selected>Medium</option><option value="80">High</option></select>
+      <span class="sep"></span>
+      <button data-g="back">◀ Back</button><button data-g="home">● Home</button><button data-g="recents">▣ Recents</button>
+      <button data-g="notifications">Notifications</button><button data-g="quick_settings">Quick settings</button>
+      <button data-g="lock">Lock</button><button data-g="power">Power menu</button>
+      <span class="sep"></span>
+      <button id="btnShot">Screenshot</button><button id="btnWake">Wake screen</button>
+    </div>
+    <div class="screenwrap"><canvas id="screen" width="360" height="780"></canvas>
+      <div id="hint">Press “Start view” to see the phone screen.<br><small>Click = tap · drag = swipe · hold = long-press · wheel = scroll</small></div></div>
+    <div class="bar typebar"><input id="txt" placeholder="Type into the focused text field on the phone…" autocomplete="off">
+      <button id="btnSend">Send</button><button id="btnEnter">Enter ⏎</button><button id="btnBack">⌫</button></div>
+    <div id="toast" class="toast"></div>
+  </section>
+  <aside>
+    <details open><summary>Notifications <span id="nCount"></span></summary><div id="notifs" class="list"></div></details>
+    <details id="appsBox"><summary>Apps</summary><input id="appq" placeholder="Search apps"><div id="apps" class="list"></div></details>
+    <details open><summary>Device</summary>
+      <label>Media volume<input id="vol" type="range" min="0" max="100"></label>
+      <label>Brightness<input id="bri" type="range" min="1" max="100"></label>
+      <div class="row"><button data-m="prev">⏮</button><button data-m="play_pause">⏯</button><button data-m="next">⏭</button></div>
+      <pre id="info"></pre></details>
+  </aside>
+</main>
+<script src="/static/viewer.js"></script>
+</body></html>
