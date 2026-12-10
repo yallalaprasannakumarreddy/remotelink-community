@@ -8,12 +8,17 @@ import urllib.request
 
 
 RUNTIME_PACKAGES = {
-    "mingw-w64-x86_64-gcc-libs": (
+    "mingw-w64-x86_64-libgcc": (
         "mingw-w64-gcc",
-        "gcc-libs",
-        ("libgcc_s_seh-1.dll", "libstdc++-6.dll"),
+        "libgcc",
+        ("libgcc_s_seh-1.dll",),
     ),
-    "mingw-w64-x86_64-libiconv": ("libiconv", "libiconv", ("libiconv-2.dll",)),
+    "mingw-w64-x86_64-libstdc++": (
+        "mingw-w64-gcc",
+        "libstdc++",
+        ("libstdc++-6.dll",),
+    ),
+    "mingw-w64-x86_64-libiconv": ("mingw-w64-libiconv", "libiconv", ("libiconv-2.dll",)),
     "mingw-w64-x86_64-libwinpthread": (
         "mingw-w64-winpthreads",
         "libwinpthread",

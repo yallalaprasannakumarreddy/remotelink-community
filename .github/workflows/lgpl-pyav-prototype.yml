@@ -102,7 +102,7 @@ jobs:
           MSYS2 workflow: MINGW64 with GCC, NASM and pkgconf; exact installed package versions are in toolchain-packages.txt. Python is 3.12.10 x64; exact Python build package versions are in python-build-packages.txt.
           FFmpeg compile flags are preserved in ffmpeg/config.log, the generated config.h and config.mak. The intended configure flags are: --disable-programs --disable-doc --disable-autodetect --disable-gpl --disable-nonfree --disable-static --enable-shared --disable-mediafoundation --enable-libvpx --enable-zlib. Media Foundation is disabled because its MinGW D3D11 encoder source failed to compile on the hosted runner; it is unnecessary for the LGPL VP8 smoke test. Build source patch is pyav-ffmpeg-lgpl-only.patch.
           PyAV wheel command: python setup.py bdist_wheel --ffmpeg-dir=C:/cibw/vendor. The resulting wheel is repaired with delvewheel --add-path C:/cibw/vendor/bin and tested after removing that path from PATH.
-          MinGW runtime source-only archives are included under sources/msys2-runtime/ for gcc-libs, libiconv, libwinpthread, and zlib at the exact versions installed by MSYS2; matching packaged license texts are under licenses/msys2-runtime/.
+          MinGW runtime source-only archives are included under sources/msys2-runtime/ for libgcc, libstdc++, libiconv, libwinpthread, and zlib at the exact versions installed by MSYS2; matching packaged license texts are under licenses/msys2-runtime/.
           '@ | Set-Content -Encoding utf8 (Join-Path $out 'build-recipe.txt')
           $vpx = Get-ChildItem -LiteralPath 'C:\cibw\vendor\bin' -Filter '*vpx*.dll'
           if (-not $vpx) { throw 'No shared libvpx DLL was built.' }
