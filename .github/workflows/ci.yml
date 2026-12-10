@@ -113,14 +113,28 @@ jobs:
             $actualSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
             if ($actualSha256 -ne $expectedSha256) { throw "Python installer SHA-256 mismatch: $actualSha256" }
 
-            & $installer /quiet /log $installerLog InstallAllUsers=1 "TargetDir=$pythonRoot" Include_pip=1 Include_test=0 PrependPath=0 Include_launcher=0
-            $installerExitCode = $LASTEXITCODE
+            $startInfo = [Diagnostics.ProcessStartInfo]::new()
+            $startInfo.FileName = $installer
+            $startInfo.UseShellExecute = $false
+            foreach ($argument in @('/quiet', '/log', $installerLog, 'InstallAllUsers=1', "TargetDir=$pythonRoot", 'Include_pip=1', 'Include_test=0', 'PrependPath=0', 'Include_launcher=0')) {
+              $startInfo.ArgumentList.Add($argument)
+            }
+            $process = [Diagnostics.Process]::Start($startInfo)
+            if (-not $process) { throw 'Could not start the Python installer process.' }
+            try {
+              $process.WaitForExit()
+              $installerExitCode = $process.ExitCode
+            } finally {
+              $process.Dispose()
+            }
             if ($installerExitCode -ne 0) {
               if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
               throw "Python installer returned exit code $installerExitCode."
             }
             if (-not (Test-Path -LiteralPath $pythonExe)) {
               if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
+              $defaultPython = Join-Path $env:ProgramFiles 'Python312\python.exe'
+              if (Test-Path -LiteralPath $defaultPython) { Write-Warning "Python exists at the default all-users path ($defaultPython), but this smoke test will not accept it; only $pythonExe is valid." }
               throw "All-users Python installation returned success but did not create python.exe at $pythonExe."
             }
 
