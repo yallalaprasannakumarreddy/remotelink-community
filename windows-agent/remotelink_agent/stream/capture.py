@@ -8,7 +8,7 @@ import time
 import zlib
 from dataclasses import dataclass
 
-import numpy as np
+from PIL import Image, ImageDraw
 
 log = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 class Frame:
     id: int
     ts: float
-    arr: np.ndarray  # BGRA, shape (h, w, 4)
+    arr: Image.Image  # RGBA
 
 
 def new_mss():
@@ -39,10 +39,10 @@ class MssSource:
     def __init__(self) -> None:
         self._sct = new_mss()
 
-    def grab(self, monitor: int) -> np.ndarray:
+    def grab(self, monitor: int) -> Image.Image:
         mons = self._sct.monitors
         shot = self._sct.grab(mons[monitor if 1 <= monitor < len(mons) else 1])
-        return np.frombuffer(shot.bgra, dtype=np.uint8).reshape(shot.height, shot.width, 4)
+        return Image.frombytes("RGBA", (shot.width, shot.height), shot.bgra, "raw", "BGRA")
 
     def close(self) -> None:
         self._sct.close()
@@ -53,16 +53,20 @@ class SyntheticSource:
 
     def __init__(self, width: int = 1280, height: int = 720) -> None:
         self.w, self.h, self.n = width, height, 0
-        self._base = np.zeros((height, width, 4), dtype=np.uint8)
-        self._base[..., 0] = np.linspace(0, 255, width, dtype=np.uint8)[None, :]
-        self._base[..., 1] = np.linspace(0, 255, height, dtype=np.uint8)[:, None]
-        self._base[..., 3] = 255
+        horizontal = Image.new("L", (width, 1))
+        horizontal.putdata([int(x * 255 / max(width - 1, 1)) for x in range(width)])
+        vertical = Image.new("L", (1, height))
+        vertical.putdata([int(y * 255 / max(height - 1, 1)) for y in range(height)])
+        black = Image.new("L", (width, height), 0)
+        alpha = Image.new("L", (width, height), 255)
+        self._base = Image.merge("RGBA", (black, vertical.resize((width, height)),
+                                           horizontal.resize((width, height)), alpha))
 
-    def grab(self, monitor: int) -> np.ndarray:
+    def grab(self, monitor: int) -> Image.Image:
         self.n += 1
         a = self._base.copy()
         x = (self.n * 12) % (self.w - 80)
-        a[100:180, x:x + 80, :3] = 255
+        ImageDraw.Draw(a).rectangle((x, 100, x + 79, 179), fill="white")
         return a
 
     def close(self) -> None:
@@ -143,7 +147,8 @@ class ScreenGrabber:
                 src = None
                 self._stop.wait(0.5)
                 continue
-            sig = zlib.crc32(arr[::8, ::8].tobytes())
+            sample = arr.resize((max(1, arr.width // 8), max(1, arr.height // 8)), Image.Resampling.NEAREST)
+            sig = zlib.crc32(sample.tobytes())
             now = time.monotonic()
             changed = sig != last_sig or self._force
             if changed:
@@ -173,13 +178,13 @@ def parse_viewport(v) -> tuple[float, float, float, float]:
     return (max(0.0, min(1.0 - w, x)), max(0.0, min(1.0 - h, y)), w, h)
 
 
-def crop_viewport(arr: np.ndarray, vp: tuple[float, float, float, float]) -> np.ndarray:
+def crop_viewport(arr: Image.Image, vp: tuple[float, float, float, float]) -> Image.Image:
     if vp == (0.0, 0.0, 1.0, 1.0):
         return arr
-    h_, w_ = arr.shape[:2]
+    w_, h_ = arr.size
     x0, y0 = int(vp[0] * w_), int(vp[1] * h_)
     x1, y1 = max(x0 + 16, int((vp[0] + vp[2]) * w_)), max(y0 + 16, int((vp[1] + vp[3]) * h_))
-    return arr[y0:y1, x0:x1]
+    return arr.crop((x0, y0, x1, y1))
 
 
 def fit_size(src_w: int, src_h: int, max_w: int) -> tuple[int, int]:
@@ -187,15 +192,12 @@ def fit_size(src_w: int, src_h: int, max_w: int) -> tuple[int, int]:
     return max(2, int(src_w * scale) & ~1), max(2, int(src_h * scale) & ~1)
 
 
-def encode_jpeg(arr: np.ndarray, vp: tuple[float, float, float, float], max_w: int, quality: int) -> tuple[bytes, int, int]:
-    from PIL import Image
-
+def encode_jpeg(arr: Image.Image, vp: tuple[float, float, float, float], max_w: int, quality: int) -> tuple[bytes, int, int]:
     arr = crop_viewport(arr, vp)
-    h, w = arr.shape[:2]
+    w, h = arr.size
     tw, th = fit_size(w, h, max_w)
-    img = Image.frombuffer("RGBA", (w, h), np.ascontiguousarray(arr), "raw", "BGRA", 0, 1)
     if (tw, th) != (w, h):
-        img = img.resize((tw, th), Image.BILINEAR)
+        arr = arr.resize((tw, th), Image.Resampling.BILINEAR)
     buf = io.BytesIO()
-    img.convert("RGB").save(buf, "JPEG", quality=int(quality), subsampling=0 if quality >= 80 else 2)
+    arr.convert("RGB").save(buf, "JPEG", quality=int(quality), subsampling=0 if quality >= 80 else 2)
     return buf.getvalue(), tw, th

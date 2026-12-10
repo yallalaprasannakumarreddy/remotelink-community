@@ -29,7 +29,6 @@ License fields below come from installed wheel metadata. They are not a complete
         
         THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. |
 | multidict | 7.1.0 | Apache-2.0 |
-| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | pillow | 13.0.0 | MIT-CMU |
 | propcache | 0.5.4 | Apache-2.0 |
 | psutil | 7.2.2 | BSD-3-Clause |
@@ -45,4 +44,4 @@ License fields below come from installed wheel metadata. They are not a complete
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | yarl | 1.25.1 | Apache-2.0 |
 
-Manual review required: pywin32 contains files under different licenses; its package metadata is not a substitute for per-file notices. NumPy Windows wheels include separately licensed binary libraries. The locked `av` 19.0.2 wheel bundles FFmpeg libraries; the upstream FFmpeg build project lists x264 and x265, and a PyAV upstream issue reports GPL-enabled wheel builds. The exact wheel configuration, corresponding source/notices, and any resulting distribution obligations must be resolved before redistributing the Windows build. See https://github.com/PyAV-Org/pyav-ffmpeg and https://github.com/PyAV-Org/PyAV/issues/2270.
+The Windows runtime no longer imports NumPy. Screen capture, viewport crops, JPEG conversion, WebRTC frame construction, and cursor alpha recovery use Pillow and PyAV. pywin32 contains files under different licenses, so its per-file notices are included. The locked `av` 19.0.2 wheel bundles FFmpeg libraries; the upstream FFmpeg build project lists x264 and x265, and a PyAV upstream issue reports GPL-enabled wheel builds. The exact wheel configuration, corresponding source/notices, and any resulting distribution obligations must be resolved before redistributing the Windows build. See https://github.com/PyAV-Org/pyav-ffmpeg and https://github.com/PyAV-Org/PyAV/issues/2270.

@@ -1,5 +1,7 @@
 # Windows dependency notices
 
+The legacy `numpy/` notice directory is retained as an audit record for the former dependency lock and is no longer part of the current runtime graph.
+
 The installer downloads these wheels from PyPI for 64-bit CPython 3.12. Each wheel digest was matched against the dependency lock. The files below were copied from the matching extracted wheel and verified against its RECORD. Paths inside each package directory follow the wheel layout.
 
 | Package | Wheel | SHA-256 | Notice files |
@@ -22,7 +24,6 @@ The installer downloads these wheels from PyPI for 64-bit CPython 3.12. Each whe
 | ifaddr | ifaddr-0.2.0-py3-none-any.whl | 085e0305cfe6f16ab12d72e2024030f5d52674afad6911bb1eee207177b8a748 | 1 |
 | mss | mss-10.2.0-py3-none-any.whl | e79f428899280e7e64e38365b5bfed683851ebea807eeaeadaf06eb8e0d67197 | 1 |
 | multidict | multidict-7.1.0-cp312-cp312-win_amd64.whl | 10202ba98cfb3f7eb60da7ca87a2c458a69b7d0d6e4d4388cd6773ebbce89085 | 1 |
-| numpy | numpy-2.5.5-cp312-cp312-win_amd64.whl | 919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30 | 20 |
 | pillow | pillow-13.0.0-cp312-cp312-win_amd64.whl | ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b | 1 |
 | propcache | propcache-0.5.4-cp312-cp312-win_amd64.whl | 98914de2c4d7f0f9f4a8c6ea4bf05841f4175796941e3ef7d47eb718f22311fb | 2 |
 | psutil | psutil-7.2.2-cp37-abi3-win_amd64.whl | eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988 | 1 |

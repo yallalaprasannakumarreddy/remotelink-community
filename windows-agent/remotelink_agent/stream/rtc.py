@@ -9,7 +9,7 @@ import time
 from typing import Callable
 
 import av
-import numpy as np
+from PIL import Image
 
 from . import capture
 from .adaptive import AdaptiveController, NetSample
@@ -80,11 +80,10 @@ class ScreenTrack(VideoStreamTrack):  # type: ignore[misc,valid-type]
             self._last_id, self._arr = fr.id, fr.arr
         arr = self._arr
         if arr is None:
-            arr = np.zeros((360, 640, 4), dtype=np.uint8)
-            arr[..., 3] = 255
+            arr = Image.new("RGBA", (640, 360), (0, 0, 0, 255))
         arr = capture.crop_viewport(arr, self._p.viewport)
-        w, h = capture.fit_size(arr.shape[1], arr.shape[0], self._ctl.level.width)
-        vf = av.VideoFrame.from_ndarray(np.ascontiguousarray(arr), format="bgra")
+        w, h = capture.fit_size(*arr.size, self._ctl.level.width)
+        vf = av.VideoFrame.from_image(arr)
         return vf.reformat(width=w, height=h, format="yuv420p")
 
     async def recv(self):

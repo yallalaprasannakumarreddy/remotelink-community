@@ -15,13 +15,13 @@ The public source repository is being prepared separately from downloadable inst
 - The staged x64 ZIP contains the Python agent, `RemoteLinkSvc.exe`, `RemoteLinkCredProv.dll`, installer scripts, and extracted Python wheel license files.
 - The Windows 11 VM test suite passed 46 tests; the C++/Python interoperability test was skipped because `g++` is unavailable in that guest. The staged installer payload matched the prepared test payload by SHA-256.
 - GitHub Actions passed all jobs at commit `63f4c0d` on 2026-12-10, including the Windows agent tests, native cross-build, and limited installer smoke on a fresh hosted Windows runner. It verified service startup/auto-start, installed agent self-test and IPC, provider registration and DLL path, then uninstall cleanup. It does not test the LogonUI provider UI, secure-desktop unlock, physical-phone pairing, tunnels, upgrades, or power behavior. The Windows 11 VM test remains historical and was not used for installation.
-- The Windows ZIP is still blocked from public binary release by unresolved bundled-library terms. Its installer downloads the locked PyAV 19.0.2 wheel, which contains FFmpeg with x264/x265 DLLs; the staged ZIP lacks their corresponding notices and source/configuration. The NumPy wheel bundles OpenBLAS and Microsoft runtime DLLs; the separate OpenBLAS notice and Microsoft redistribution terms need resolution. The extracted pywin32 per-file notices are present. Do not publish this ZIP until those issues are fixed and the rebuilt artifact is re-audited.
+- A source-only branch refactors the Windows agent to remove its direct NumPy dependency, replacing its image paths with Pillow and PyAV APIs. That branch is not yet merged or included in a rebuilt ZIP. The current Windows ZIP remains blocked by the unresolved PyAV 19.0.2 FFmpeg configuration and missing corresponding source/notices. The extracted pywin32 per-file notices are present. Rebuild and re-audit the Windows package after the PyAV issue is resolved.
 
 ## Release gate
 
 Before publishing downloadable binaries:
 
 1. Finish validating the complete Android notice bundle and install the latest signed APK if a device check is needed; login and pairing have not been exercised.
-2. Replace or properly rebuild the Windows PyAV wheel without GPL codecs, resolve NumPy/OpenBLAS and Microsoft runtime distribution notices, and re-audit the final ZIP.
+2. Replace or properly rebuild the Windows PyAV wheel without GPL codecs, merge and test the NumPy removal branch, and re-audit the final ZIP.
 3. Exercise the provider UI, secure-desktop behavior, phone pairing, and remaining end-to-end Windows flows in a disposable VM.
 4. Rebuild the Windows ZIP from reviewed source, compute final checksums, and scan release assets for credentials and private keys.
