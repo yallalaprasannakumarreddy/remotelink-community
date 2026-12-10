@@ -36,7 +36,7 @@ index 239a7c5..6658145 100644
 +        "--disable-nonfree",
 +        "--disable-static",
 +        "--enable-shared",
-+        "--enable-mediafoundation",
++        "--disable-mediafoundation",
 @@ -178,2 +163,0 @@ def main():
 -        "--enable-libwebp",
 -        "--enable-libxcb" if plat == "Linux" else "--disable-libxcb",
