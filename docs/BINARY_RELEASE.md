@@ -7,15 +7,15 @@ The public source repository is being prepared separately from downloadable inst
 - Android unit tests and `:app:assembleRelease` passed on 2026-12-10.
 - The staged APK is signed with the new community key, package ID `com.remotelink.app.community`, version `1.1.6`, and SHA-256 `A70AF85F96DA5D6D7A7F79D6404195EE52DABA87D8734C37DB4132558FBE365D`.
 - The certificate fingerprint is recorded in the release audit. The private key and its password are stored outside this repository; never upload either one.
-- The signed community package was not installed on a phone during this audit because no phone was connected. Earlier testing covered the debug rebuild, which is a different signed package.
+- The signed community package was installed on a connected Android phone on 2026-12-10. Package version `1.1.6` and launch of the main screen were verified; it opened to the login screen. Login, pairing, and remote-control flows remain unverified, and no credentials were entered.
 - The Android dependency report is not a complete artifact notice. Stream WebRTC's AAR bundles native WebRTC code and patches; finish collecting the applicable native third-party notices and include the required license texts with the APK before distributing it.
 
 ## Windows
 
 - The staged x64 ZIP contains the Python agent, `RemoteLinkSvc.exe`, `RemoteLinkCredProv.dll`, installer scripts, and extracted Python wheel license files.
-- The clean Windows 11 VM test suite passed 46 tests; the C++/Python interoperability test was skipped because `g++` is unavailable in that guest.
-- The full Windows service and credential-provider install, upgrade, pairing, and removal flow has not been verified in the VM. Do not recommend running the installer on a primary machine yet.
-- The ZIP downloads Python packages using the hash lock. The included license files still need a final applicability review for the exact wheel contents and native libraries.
+- The Windows 11 VM test suite passed 46 tests; the C++/Python interoperability test was skipped because `g++` is unavailable in that guest. The staged installer payload matched the prepared test payload by SHA-256.
+- The full Windows service and credential-provider install, upgrade, pairing, and removal flow has not been verified. The current VM is not a clean test environment, so it was left unchanged. Do not recommend running the installer on a primary machine yet.
+- The ZIP downloads Python packages using the hash lock. The included license files still need a final applicability review for the exact wheel contents and native libraries. The locked PyAV wheel bundles FFmpeg; the upstream FFmpeg build project lists x264 and x265, and an upstream PyAV issue reports GPL-enabled wheel builds. Resolve the exact wheel's terms and distribution obligations before publishing the Windows package.
 
 ## Release gate
 

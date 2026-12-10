@@ -45,4 +45,4 @@ License fields below come from installed wheel metadata. They are not a complete
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | yarl | 1.25.1 | Apache-2.0 |
 
-Manual review required: pywin32 contains files under different licenses; its package metadata is not a substitute for per-file notices. NumPy Windows wheels include separately licensed binary libraries. Inspect the exact selected wheel contents and preserve all notices before bundling or redistributing a Windows build.
+Manual review required: pywin32 contains files under different licenses; its package metadata is not a substitute for per-file notices. NumPy Windows wheels include separately licensed binary libraries. The locked `av` 19.0.2 wheel bundles FFmpeg libraries; the upstream FFmpeg build project lists x264 and x265, and a PyAV upstream issue reports GPL-enabled wheel builds. The exact wheel configuration, corresponding source/notices, and any resulting distribution obligations must be resolved before redistributing the Windows build. See https://github.com/PyAV-Org/pyav-ffmpeg and https://github.com/PyAV-Org/PyAV/issues/2270.

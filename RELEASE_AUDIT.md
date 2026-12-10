@@ -15,15 +15,15 @@ Audit date: 2026-12-10
 - The staged release APK is signed with the new community key and verified with Android's signing tools. Its package ID is `com.remotelink.app.community`; it installs separately from the official app and the debug rebuild.
 - APK SHA-256: `A70AF85F96DA5D6D7A7F79D6404195EE52DABA87D8734C37DB4132558FBE365D`.
 - Signer certificate SHA-256: `a38ddef0f9063154b2fe5d6da2c7d2269c0a38672b56e75435976bf0757f887d`.
-- The signing key and its DPAPI-protected password are outside this repository. The signed community APK was not installed on a phone during this audit because no phone was connected.
+- The signing key and its DPAPI-protected password are outside this repository. On 2026-12-10, the signed APK was installed on a connected Android phone; package version `1.1.6` and launch of `MainActivity` were verified. The app opened to its login screen. Login, pairing, and remote-control flows were not verified in this release build, and no credentials were entered.
 - Stream WebRTC's bundled native third-party notices still need artifact-level review before this APK is offered as a download.
 
 ## Windows
 
-- The Windows x64/Python 3.12 test run in the clean Windows 11 VM passed 46 tests; one C++ interoperability test was skipped because `g++` is unavailable in the guest.
+- The Windows x64/Python 3.12 test run in the Windows 11 VM passed 46 tests; one C++ interoperability test was skipped because `g++` is unavailable in the guest.
 - The staged Windows ZIP contains the service and credential-provider executables plus the Python agent and extracted wheel license files.
-- The full service and credential-provider installation, pairing, upgrade, and removal flow has not been verified in the VM. The Windows package is not cleared for public download.
-- Final review of the exact Windows dependency wheel notices and bundled native libraries remains open.
+- The staged Windows payload matched the files prepared for VM testing by SHA-256. The full service and credential-provider installation, pairing, upgrade, and removal flow has not been verified. The current VM is not a clean test environment, so no installer changes were made there. The Windows package is not cleared for public download.
+- Final review of the exact Windows dependency wheel notices and bundled native libraries remains open. In particular, the locked PyAV wheel bundles FFmpeg; the upstream build project lists x264 and x265, and an upstream issue reports GPL-enabled wheel builds. Resolve the exact wheel's licensing and corresponding distribution obligations before publishing it.
 
 ## Publication status
 
