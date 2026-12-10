@@ -89,54 +89,43 @@ jobs:
         with:
           name: remotelink-native-win-x64
           path: windows-agent/native-bin
+      - uses: actions/setup-python@v5
+        id: setup-python
+        with:
+          python-version: '3.12.10'
+          architecture: x64
       - name: Install protected Python for service smoke test
         id: protected-python
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $pythonVersion = '3.12.10'
-          $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
-          $expectedSha256 = '67B5635E80EA51072B87941312D00EC8927C4DB9BA18938F7AD2D27B328B95FB'
+          $sourcePython = '${{ steps.setup-python.outputs.python-path }}'
+          $sourceRoot = [IO.Path]::GetFullPath((Split-Path -Parent $sourcePython))
           $pythonRoot = Join-Path $env:ProgramFiles 'Python312-RemoteLinkSmoke'
           $pythonExe = Join-Path $pythonRoot 'python.exe'
-          $installer = Join-Path $env:RUNNER_TEMP "python-$pythonVersion-amd64.exe"
-          $installerLog = Join-Path $env:RUNNER_TEMP "python-$pythonVersion-install.log"
+          $copySucceeded = $false
 
           try {
             $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
             $principal = [Security.Principal.WindowsPrincipal]::new($identity)
             if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-              throw 'The Windows hosted runner is not elevated; refusing to install all-users Python for the LocalSystem service smoke test.'
+              throw 'The Windows hosted runner is not elevated; refusing to prepare protected Python for the LocalSystem service smoke test.'
             }
+            if (-not (Test-Path -LiteralPath $sourcePython -PathType Leaf)) { throw "setup-python interpreter is missing: $sourcePython" }
+            if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) { throw "setup-python directory is missing: $sourceRoot" }
             if (Test-Path -LiteralPath $pythonRoot) { throw "Refusing to overwrite existing Python path: $pythonRoot" }
-            Invoke-WebRequest -Uri $pythonUrl -OutFile $installer
-            $actualSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
-            if ($actualSha256 -ne $expectedSha256) { throw "Python installer SHA-256 mismatch: $actualSha256" }
+            New-Item -ItemType Directory -Path $pythonRoot | Out-Null
+            $robocopyOutput = & robocopy.exe $sourceRoot $pythonRoot /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /XJ /NFL /NDL /NJH /NJS 2>&1
+            $robocopyExitCode = $LASTEXITCODE
+            if ($robocopyExitCode -ge 8) { $robocopyOutput | Write-Host; throw "Robocopy failed with exit code $robocopyExitCode." }
 
-            $startInfo = [Diagnostics.ProcessStartInfo]::new()
-            $startInfo.FileName = $installer
-            $startInfo.UseShellExecute = $false
-            foreach ($argument in @('/quiet', '/log', $installerLog, 'InstallAllUsers=1', "TargetDir=$pythonRoot", 'Include_pip=1', 'Include_test=0', 'PrependPath=0', 'Include_launcher=0')) {
-              $startInfo.ArgumentList.Add($argument)
-            }
-            $process = [Diagnostics.Process]::Start($startInfo)
-            if (-not $process) { throw 'Could not start the Python installer process.' }
-            try {
-              $process.WaitForExit()
-              $installerExitCode = $process.ExitCode
-            } finally {
-              $process.Dispose()
-            }
-            if ($installerExitCode -ne 0) {
-              if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
-              throw "Python installer returned exit code $installerExitCode."
-            }
-            if (-not (Test-Path -LiteralPath $pythonExe)) {
-              if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
-              $defaultPython = Join-Path $env:ProgramFiles 'Python312\python.exe'
-              if (Test-Path -LiteralPath $defaultPython) { Write-Warning "Python exists at the default all-users path ($defaultPython), but this smoke test will not accept it; only $pythonExe is valid." }
-              throw "All-users Python installation returned success but did not create python.exe at $pythonExe."
-            }
+            & icacls.exe $pythonRoot /reset /T /C
+            $resetAclExitCode = $LASTEXITCODE
+            if ($resetAclExitCode -ne 0) { throw "icacls ACL reset failed with exit code $resetAclExitCode." }
+            & icacls.exe $pythonRoot /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T /C
+            $grantAclExitCode = $LASTEXITCODE
+            if ($grantAclExitCode -ne 0) { throw "icacls permission setup failed with exit code $grantAclExitCode." }
+            if (-not (Test-Path -LiteralPath $pythonExe -PathType Leaf)) { throw "Protected Python copy is incomplete; expected $pythonExe." }
 
             . (Join-Path $env:GITHUB_WORKSPACE 'windows-agent\install-helpers.ps1')
             if (-not (Test-AdminOnlyWritable -Path $pythonRoot)) { throw "Python install path is not protected from standard-user modification: $pythonRoot" }
@@ -144,9 +133,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Protected Python version or architecture check failed.' }
 
             "python-path=$pythonExe" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-            Write-Host "Installed hash-verified Python $pythonVersion for all users at $pythonRoot with admin-only write access."
+            Write-Host "Copied setup-python x64 interpreter to $pythonRoot, reset permissions to SYSTEM/Administrators full and Users read/execute, and verified it."
+            $copySucceeded = $true
           } finally {
-            Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+            if (-not $copySucceeded -and (Test-Path -LiteralPath $pythonRoot)) { Remove-Item -LiteralPath $pythonRoot -Recurse -Force -ErrorAction SilentlyContinue }
           }
       - name: Preflight isolated runner
         shell: pwsh
@@ -273,3 +263,13 @@ jobs:
             throw $installError
           }
           if ($cleanupError) { throw $cleanupError }
+      - name: Remove protected Python test copy
+        if: always() && steps.protected-python.outputs.python-path != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pythonRoot = Join-Path $env:ProgramFiles 'Python312-RemoteLinkSmoke'
+          if (Test-Path -LiteralPath $pythonRoot) {
+            Remove-Item -LiteralPath $pythonRoot -Recurse -Force
+          }
+          if (Test-Path -LiteralPath $pythonRoot) { throw "Protected Python test copy remains after cleanup: $pythonRoot" }
