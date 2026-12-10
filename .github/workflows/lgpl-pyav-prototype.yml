@@ -34,9 +34,10 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/lgpl-pyav-prototype"
           mkdir -p "$work"
-          git clone --no-checkout https://github.com/PyAV-Org/pyav-ffmpeg.git "$work/pyav-ffmpeg"
-          git -C "$work/pyav-ffmpeg" checkout bac889417e26be29615cb6a3f38318151fed55cd
-          git -C "$work/pyav-ffmpeg" apply --unidiff-zero "$GITHUB_WORKSPACE/windows-agent/license-build/pyav-ffmpeg-lgpl-only.patch"
+          git -c core.autocrlf=false clone --no-checkout https://github.com/PyAV-Org/pyav-ffmpeg.git "$work/pyav-ffmpeg"
+          git -c core.autocrlf=false -C "$work/pyav-ffmpeg" checkout bac889417e26be29615cb6a3f38318151fed55cd
+          python -c "from pathlib import Path; p=Path(r'$GITHUB_WORKSPACE/windows-agent/license-build/pyav-ffmpeg-lgpl-only.patch'); p.write_text(p.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')"
+          git -c core.autocrlf=false -C "$work/pyav-ffmpeg" apply --unidiff-zero "$GITHUB_WORKSPACE/windows-agent/license-build/pyav-ffmpeg-lgpl-only.patch"
           cd "$work/pyav-ffmpeg"
           python scripts/cache.py
           python scripts/grab.py
