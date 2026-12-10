@@ -100,17 +100,29 @@ jobs:
           $pythonRoot = Join-Path $env:ProgramFiles 'Python312-RemoteLinkSmoke'
           $pythonExe = Join-Path $pythonRoot 'python.exe'
           $installer = Join-Path $env:RUNNER_TEMP "python-$pythonVersion-amd64.exe"
+          $installerLog = Join-Path $env:RUNNER_TEMP "python-$pythonVersion-install.log"
 
           try {
+            $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+              throw 'The Windows hosted runner is not elevated; refusing to install all-users Python for the LocalSystem service smoke test.'
+            }
             if (Test-Path -LiteralPath $pythonRoot) { throw "Refusing to overwrite existing Python path: $pythonRoot" }
             Invoke-WebRequest -Uri $pythonUrl -OutFile $installer
             $actualSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
             if ($actualSha256 -ne $expectedSha256) { throw "Python installer SHA-256 mismatch: $actualSha256" }
 
-            $arguments = @('/quiet', 'InstallAllUsers=1', "TargetDir=`"$pythonRoot`"", 'Include_pip=1', 'Include_test=0', 'PrependPath=0', 'Include_launcher=0')
-            $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
-            if ($process.ExitCode -ne 0) { throw "Python installer returned exit code $($process.ExitCode)." }
-            if (-not (Test-Path -LiteralPath $pythonExe)) { throw 'All-users Python installation did not create python.exe.' }
+            & $installer /quiet /log $installerLog InstallAllUsers=1 "TargetDir=$pythonRoot" Include_pip=1 Include_test=0 PrependPath=0 Include_launcher=0
+            $installerExitCode = $LASTEXITCODE
+            if ($installerExitCode -ne 0) {
+              if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
+              throw "Python installer returned exit code $installerExitCode."
+            }
+            if (-not (Test-Path -LiteralPath $pythonExe)) {
+              if (Test-Path -LiteralPath $installerLog) { Write-Host 'Python installer log:'; Get-Content -LiteralPath $installerLog -Raw | Write-Host }
+              throw "All-users Python installation returned success but did not create python.exe at $pythonExe."
+            }
 
             . (Join-Path $env:GITHUB_WORKSPACE 'windows-agent\install-helpers.ps1')
             if (-not (Test-AdminOnlyWritable -Path $pythonRoot)) { throw "Python install path is not protected from standard-user modification: $pythonRoot" }
