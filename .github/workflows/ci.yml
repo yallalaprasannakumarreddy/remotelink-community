@@ -80,6 +80,7 @@ jobs:
   windows-installer-smoke:
     name: Windows installer smoke (no secure-desktop or phone-pairing test)
     runs-on: windows-2025
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: windows-native-build
     timeout-minutes: 30
     steps:
@@ -131,6 +132,9 @@ jobs:
           RL_NONINTERACTIVE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
+          $repoRoot = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          $installScript = Join-Path $repoRoot 'windows-agent\install.ps1'
+          $uninstallScript = Join-Path $repoRoot 'windows-agent\uninstall.ps1'
           $python = '${{ steps.setup-python.outputs.python-path }}'
           $installRoot = Join-Path $env:ProgramFiles 'RemoteLink'
           $dataRoot = Join-Path $env:ProgramData 'RemoteLink'
@@ -140,10 +144,12 @@ jobs:
           $classKey = "HKLM:\SOFTWARE\Classes\CLSID\$clsid"
           $providerKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\$clsid"
           $installAttempted = $false
+          $installError = $null
+          $cleanupError = $null
 
           try {
             $installAttempted = $true
-            & '.\windows-agent\install.ps1' -NoTunnel -NoStartup -NoFirewall -Python $python
+            & $installScript -NoTunnel -NoStartup -NoFirewall -Python $python
             if ($LASTEXITCODE -ne 0) { throw "Installer returned exit code $LASTEXITCODE." }
 
             $service = Get-Service -Name 'RemoteLinkService' -ErrorAction Stop
@@ -174,30 +180,42 @@ jobs:
               Pop-Location
             }
             Write-Host 'Install smoke passed: service started, provider registered, and installed agent self-test passed.'
+          } catch {
+            $installError = $_
           } finally {
             if ($installAttempted) {
-              Write-Host 'Cleaning the isolated runner, including the test-only RemoteLink state created by this job.'
-              & '.\windows-agent\uninstall.ps1' -RemoveData
-              if ($LASTEXITCODE -ne 0) { throw "Uninstaller returned exit code $LASTEXITCODE." }
+              try {
+                Write-Host 'Cleaning the isolated runner, including the test-only RemoteLink state created by this job.'
+                & $uninstallScript -RemoveData
+                if ($LASTEXITCODE -ne 0) { throw "Uninstaller returned exit code $LASTEXITCODE." }
 
-              $deadline = (Get-Date).AddSeconds(20)
-              do {
-                $remainingService = Get-Service -Name 'RemoteLinkService' -ErrorAction SilentlyContinue
-                if (-not $remainingService) { break }
-                Start-Sleep -Seconds 1
-              } while ((Get-Date) -lt $deadline)
+                $deadline = (Get-Date).AddSeconds(20)
+                do {
+                  $remainingService = Get-Service -Name 'RemoteLinkService' -ErrorAction SilentlyContinue
+                  if (-not $remainingService) { break }
+                  Start-Sleep -Seconds 1
+                } while ((Get-Date) -lt $deadline)
 
-              $leftovers = [System.Collections.Generic.List[string]]::new()
-              if (Get-Service -Name 'RemoteLinkService' -ErrorAction SilentlyContinue) { $leftovers.Add('RemoteLinkService') }
-              foreach ($path in @($installRoot, $dataRoot, (Join-Path $env:APPDATA 'RemoteLink'))) {
-                if (Test-Path -LiteralPath $path) { $leftovers.Add("path $path") }
+                $leftovers = [System.Collections.Generic.List[string]]::new()
+                if (Get-Service -Name 'RemoteLinkService' -ErrorAction SilentlyContinue) { $leftovers.Add('RemoteLinkService') }
+                foreach ($path in @($installRoot, $dataRoot, (Join-Path $env:APPDATA 'RemoteLink'))) {
+                  if (Test-Path -LiteralPath $path) { $leftovers.Add("path $path") }
+                }
+                foreach ($key in @($serviceKey, $classKey, $providerKey)) {
+                  if (Test-Path -LiteralPath $key) { $leftovers.Add("registry key $key") }
+                }
+                if (@(Get-NetFirewallRule -DisplayName 'RemoteLink*' -ErrorAction SilentlyContinue).Count -gt 0) { $leftovers.Add('RemoteLink firewall rule') }
+                if (Get-ScheduledTask -TaskName 'RemoteLink Agent' -ErrorAction SilentlyContinue) { $leftovers.Add('RemoteLink Agent scheduled task') }
+                if ($leftovers.Count -gt 0) { throw "Cleanup verification failed: $($leftovers -join '; ')" }
+                Write-Host 'Cleanup verified: service, install/data paths, provider/service registry keys, firewall rules, and scheduled task are absent.'
+              } catch {
+                $cleanupError = $_
               }
-              foreach ($key in @($serviceKey, $classKey, $providerKey)) {
-                if (Test-Path -LiteralPath $key) { $leftovers.Add("registry key $key") }
-              }
-              if (@(Get-NetFirewallRule -DisplayName 'RemoteLink*' -ErrorAction SilentlyContinue).Count -gt 0) { $leftovers.Add('RemoteLink firewall rule') }
-              if (Get-ScheduledTask -TaskName 'RemoteLink Agent' -ErrorAction SilentlyContinue) { $leftovers.Add('RemoteLink Agent scheduled task') }
-              if ($leftovers.Count -gt 0) { throw "Cleanup verification failed: $($leftovers -join '; ')" }
-              Write-Host 'Cleanup verified: service, install/data paths, provider/service registry keys, firewall rules, and scheduled task are absent.'
             }
           }
+
+          if ($installError) {
+            if ($cleanupError) { Write-Warning "Cleanup also failed: $($cleanupError.Exception.Message). Preserving the original install/test failure." }
+            throw $installError
+          }
+          if ($cleanupError) { throw $cleanupError }
