@@ -12,8 +12,8 @@ The Python agent source identifies as version 1.1.0 and protocol version 1. The 
 ## What is missing or unverified
 
 - The installer expects `native-bin/RemoteLinkSvc.exe` and `native-bin/RemoteLinkCredProv.dll`; these generated binaries are intentionally not committed.
-- The Python test suite passed locally on Windows 11 with Python 3.12: 47 tests passed on 2026-12-09. The hosted Windows CI run is pending.
-- A clean install from this source copy has not been verified. The native service/credential-provider build and installer runtime remain untested in a clean Windows environment.
+- The Python test suite passed locally on Windows 11 with Python 3.12: 47 tests passed on 2026-12-09. GitHub Actions also passed the native cross-build, Windows agent tests, and a limited install smoke on a fresh hosted Windows runner at commit `63f4c0d` on 2026-12-10.
+- The hosted smoke verifies a running auto-start service, its installed Python agent self-test and IPC status, credential-provider COM registration and DLL path, and uninstall cleanup. It does not activate the provider through LogonUI or test secure-desktop unlock, phone pairing, tunnel/network behavior, upgrades, firewall/startup behavior, or power controls. The end-to-end flow on a clean Windows 11 VM remains unverified.
 
 The `install.ps1` script changes machine state: it may create a LocalSystem service, register a Windows credential provider, configure firewall/startup behavior, install Python dependencies, and download/configure a tunnel binary. Review the complete script and build artifacts before running it. Do not run it on a primary machine until the native build and install path have been reviewed and tested in a disposable environment.
 

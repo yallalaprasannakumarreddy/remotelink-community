@@ -7,8 +7,8 @@ This repository is a cleaned copy of a reconstructed RemoteLink Android client a
 - Android client: reconstructed Kotlin source, version 1.1.6. Debug builds use `com.remotelink.app.rebuild`; community release builds use `com.remotelink.app.community`. Both display as `RemoteLink` and install separately from the official app.
 - Windows agent: separate source snapshot, version 1.1.0, protocol version 1.
 - The Android rebuild connected to and passed basic remote-control checks with one Windows 11 agent. This does not establish compatibility with every device or a clean-install workflow.
-- Android builds from this repository have been built and installed on one Android phone. Review and test before relying on the software.
-- The Windows source contains Python and C++ code. Its native service and credential-provider binaries are intentionally not included, and a fresh Windows install from this repository has not been verified.
+- An earlier community APK was installed on one Android phone. The latest signed build adds the complete runtime notice screen and has passed build/signature checks, but has not been installed on the phone. Login and pairing remain unverified.
+- The Windows source contains Python and C++ code. Its native service and credential-provider binaries are intentionally not included. Hosted CI now verifies a limited fresh service/provider install and cleanup, but does not test the credential-provider UI, secure desktop, or a physical-phone connection.
 - This source repository omits the phone APK, decompiled APK output, old recovery archive, signing keys, and generated APKs. A signed Android package and a Windows ZIP are staged separately; see [binary release status](docs/BINARY_RELEASE.md). They are not part of this source publication.
 
 ## Build the Android client
@@ -40,7 +40,7 @@ See [downloadable binary release status](docs/BINARY_RELEASE.md) before publishi
 
 ## Continuous integration
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs Android unit tests plus a debug build on a hosted Linux runner, and the Windows agent's Python tests on a hosted Windows runner. It does not install the agent as a Windows service, test credential-provider or power/unlock behavior, or reach a phone over USB. Those checks require a disposable Windows machine and a reachable test phone.
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs Android unit tests plus a debug build and Windows agent tests. On pushes to `main`, it also cross-builds the Windows native components and runs a limited installer smoke on a fresh hosted Windows runner: service startup, provider registration path, agent self-test/service IPC, and uninstall cleanup. It does not test the LogonUI credential-provider tile, secure-desktop unlock, pairing with a physical phone, tunnels, upgrade, or power behavior.
 
 ## Windows agent
 

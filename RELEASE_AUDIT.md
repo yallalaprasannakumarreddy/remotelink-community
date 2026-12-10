@@ -22,12 +22,12 @@ Audit date: 2026-12-10
 
 - The Windows x64/Python 3.12 test run in the Windows 11 VM passed 46 tests; one C++ interoperability test was skipped because `g++` is unavailable in the guest.
 - The staged Windows ZIP contains the service and credential-provider executables plus the Python agent and extracted wheel license files.
-- The staged Windows payload matched the files prepared for VM testing by SHA-256. The full service and credential-provider installation, pairing, upgrade, and removal flow has not been verified. The current VM is not a clean test environment, so no installer changes were made there. The Windows package is not cleared for public download.
-- Final review of the exact Windows dependency wheel notices and bundled native libraries remains open. The locked `av` 19.0.2 wheel is downloaded from PyPI by the installer; it bundles FFmpeg DLLs including x264 and x265, but no notices for those libraries. PyAV metadata labels its own project BSD-3-Clause, while an upstream issue reports GPL-enabled wheel builds. Verify the wheel's exact terms and corresponding source/notices before publishing the Windows package.
+- GitHub Actions passed all jobs at commit `63f4c0d` on 2026-12-10. The native cross-build, Windows agent tests, and limited install smoke on a fresh hosted runner passed. The smoke verified a running auto-start service, installed agent self-test/service IPC, provider COM registration and DLL path, and uninstall cleanup. It does not test the provider UI/secure desktop, pairing, tunnel/network, upgrade, firewall/startup, or power behavior. The current VM was not used for installation because it is not a clean test environment.
+- The Windows package is not cleared for public download. Its installer fetches the pinned `av` 19.0.2 wheel, which bundles FFmpeg/x264/x265 DLLs; the staged ZIP lacks corresponding notices and matching source/configuration. NumPy's wheel bundles OpenBLAS and Microsoft runtime DLLs; the OpenBLAS notice and Microsoft redistribution terms remain unresolved. The extracted pywin32 per-file notices are present.
 
 ## Publication status
 
 - The cleaned source copy is public at [yallalaprasannakumarreddy/remotelink-community](https://github.com/yallalaprasannakumarreddy/remotelink-community). It is a reconstructed community project, not an official vendor release.
-- GitHub Actions passed on 2026-12-10 for commit `f5b7e98`: Android unit tests and debug APK build, plus Windows agent tests.
+- GitHub Actions passed on 2026-12-10 for commit `63f4c0d`: Android unit tests/debug build, Windows agent tests, native Windows cross-build, and the limited hosted installer/service/provider smoke described above.
 - No APK or Windows ZIP is attached to a GitHub release. Keep the staged binaries separate until the gates in [docs/BINARY_RELEASE.md](docs/BINARY_RELEASE.md) are complete.
 - The repository scan found no matches for the specific credentials and local profile details supplied for this task. This targeted check is not a mathematical guarantee that every possible secret is absent.
