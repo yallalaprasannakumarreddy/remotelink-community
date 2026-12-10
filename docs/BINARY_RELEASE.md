@@ -15,13 +15,14 @@ The public source repository is being prepared separately from downloadable inst
 - The staged x64 ZIP contains the Python agent, `RemoteLinkSvc.exe`, `RemoteLinkCredProv.dll`, installer scripts, and extracted Python wheel license files.
 - The Windows 11 VM test suite passed 46 tests; the C++/Python interoperability test was skipped because `g++` is unavailable in that guest. The staged installer payload matched the prepared test payload by SHA-256.
 - GitHub Actions passed all jobs at commit `63f4c0d` on 2026-12-10, including the Windows agent tests, native cross-build, and limited installer smoke on a fresh hosted Windows runner. It verified service startup/auto-start, installed agent self-test and IPC, provider registration and DLL path, then uninstall cleanup. It does not test the LogonUI provider UI, secure-desktop unlock, physical-phone pairing, tunnels, upgrades, or power behavior. The Windows 11 VM test remains historical and was not used for installation.
-- A source-only branch refactors the Windows agent to remove its direct NumPy dependency, replacing its image paths with Pillow and PyAV APIs. That branch is not yet merged or included in a rebuilt ZIP. The current Windows ZIP remains blocked by the unresolved PyAV 19.0.2 FFmpeg configuration and missing corresponding source/notices. The extracted pywin32 per-file notices are present. Rebuild and re-audit the Windows package after the PyAV issue is resolved.
+- The NumPy-free Windows image refactor was merged in commit `de724f9` on 2026-12-10. GitHub Actions runs #16 and #17 passed the Windows agent tests, native cross-build, Android build, and hosted Windows installer smoke. The current staged ZIP has not yet been rebuilt from this commit.
+- The current Windows installer still fetches PyAV 19.0.2 from its lock. Its wheel contains FFmpeg built with GPL codecs, so it cannot be used for this MIT-licensed community distribution without changing the license and supplying the corresponding source. An isolated LGPL-only FFmpeg/libvpx replacement build is being validated. The extracted pywin32 per-file notices are present. Rebuild and re-audit the Windows package after the replacement wheel passes its hosted build and VP8 smoke test.
 
 ## Release gate
 
 Before publishing downloadable binaries:
 
 1. Finish validating the complete Android notice bundle and install the latest signed APK if a device check is needed; login and pairing have not been exercised.
-2. Replace or properly rebuild the Windows PyAV wheel without GPL codecs, merge and test the NumPy removal branch, and re-audit the final ZIP.
+2. Finish and verify the LGPL-only Windows PyAV build, integrate its wheel and source/notices into the Windows package, then re-audit the ZIP.
 3. Exercise the provider UI, secure-desktop behavior, phone pairing, and remaining end-to-end Windows flows in a disposable VM.
 4. Rebuild the Windows ZIP from reviewed source, compute final checksums, and scan release assets for credentials and private keys.
