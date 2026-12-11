@@ -24,7 +24,7 @@ RUNTIME_PACKAGES = {
         "libwinpthread",
         ("libwinpthread-1.dll",),
     ),
-    "mingw-w64-x86_64-zlib": ("mingw-w64-zlib", "zlib", ("zlib1.dll",)),
+    "mingw-w64-x86_64-zlib": ("mingw-w64-zlib", "zlib", ("zlib1.dll", "libz-1.dll")),
 }
 
 

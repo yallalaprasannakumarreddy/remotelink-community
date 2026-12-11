@@ -60,6 +60,7 @@ jobs:
           pacman -Qii > "$work/output/msys2-package-metadata.txt"
           python -m pip freeze > "$work/output/python-build-packages.txt"
           cp cache.txt "$work/output/source-sha256-manifest.txt"
+          cp /mingw64/bin/libz-1.dll /c/cibw/vendor/bin/
           python "$GITHUB_WORKSPACE/windows-agent/license-build/bundle_msys2_runtime_sources.py" /mingw64 /c/cibw/vendor/bin "$work/output"
       - name: Build pinned PyAV source wheel
         shell: pwsh
@@ -109,7 +110,7 @@ jobs:
           $ffmpegDlls = Get-ChildItem -LiteralPath 'C:\cibw\vendor\bin' -Filter 'av*.dll'
           if (-not $ffmpegDlls) { throw 'FFmpeg shared DLLs were not built.' }
           Push-Location (Join-Path $out 'wheels\raw')
-          try { delvewheel repair --add-path C:\cibw\vendor\bin --wheel-dir (Join-Path $out 'wheels\repaired') $wheel.FullName; if ($LASTEXITCODE -ne 0) { throw 'delvewheel repair failed.' } }
+          try { delvewheel repair --add-path "C:\cibw\vendor\bin;C:\msys64\mingw64\bin" --wheel-dir (Join-Path $out 'wheels\repaired') $wheel.FullName; if ($LASTEXITCODE -ne 0) { throw 'delvewheel repair failed.' } }
           finally { Pop-Location }
           git -C $pyav rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $out 'PyAV-commit.txt')
       - name: Test wheel import and VP8 round trip without external FFmpeg PATH
@@ -157,3 +158,9 @@ jobs:
           Get-Content (Join-Path $out 'msys2-runtime-source-manifest.txt') | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Get-Content (Join-Path $out 'wheel-sha256.txt') | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Get-Content (Join-Path $out 'wheel-dll-audit.txt') | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotelink-lgpl-pyav-windows
+          path: ${{ runner.temp }}/lgpl-pyav-prototype/output/
+          if-no-files-found: error
+          retention-days: 2
